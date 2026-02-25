@@ -1,0 +1,36 @@
+{
+  "agent_name": "HubSpot Data Agent",
+  "agent_id": "699e67de9ff614f6db89634b",
+  "agent_type": "json",
+  "accessor": "json",
+  "has_module_outputs": false,
+  "response_schema": {
+    "deals": [
+      {
+        "name": "string",
+        "stage": "string",
+        "amount": "string",
+        "close_date": "string",
+        "status_change": "string"
+      }
+    ],
+    "tickets": [
+      {
+        "title": "string",
+        "status": "string",
+        "priority": "string",
+        "category": "string",
+        "created_at": "string"
+      }
+    ],
+    "feedback_signals": [
+      {
+        "source": "string",
+        "sentiment": "string",
+        "summary": "string",
+        "date": "string"
+      }
+    ],
+    "pipeline_summary": "string"
+  }
+}

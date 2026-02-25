@@ -1,0 +1,52 @@
+{
+  "agents": {
+    "roadmap_coordinator": {
+      "agent_id": "699e67f2db6da1211a8efa54",
+      "type": "manager",
+      "name": "Roadmap Coordinator",
+      "model": "gpt-4.1",
+      "provider": "openai",
+      "managed_agents": ["699e67dd061ba2bc947ebb0e", "699e67de9ff614f6db89634b", "699e67c3f0136637db341e4d"]
+    },
+    "github_monitor": {
+      "agent_id": "699e67dd061ba2bc947ebb0e",
+      "type": "sub-agent",
+      "name": "GitHub Monitor Agent",
+      "model": "gpt-4.1",
+      "provider": "openai",
+      "tools": ["github"]
+    },
+    "hubspot_data": {
+      "agent_id": "699e67de9ff614f6db89634b",
+      "type": "sub-agent",
+      "name": "HubSpot Data Agent",
+      "model": "gpt-4.1",
+      "provider": "openai",
+      "tools": ["hubspot"]
+    },
+    "report_writer": {
+      "agent_id": "699e67c3f0136637db341e4d",
+      "type": "sub-agent",
+      "name": "Report Writer Agent",
+      "model": "gpt-4.1",
+      "provider": "openai",
+      "tools": []
+    },
+    "email_update": {
+      "agent_id": "699e680a4fb440a07118c0c7",
+      "type": "independent",
+      "name": "Email Update Agent",
+      "model": "gpt-4.1",
+      "provider": "openai",
+      "tools": ["gmail"]
+    },
+    "meeting_scheduler": {
+      "agent_id": "699e680bafdc74dd12d77cbd",
+      "type": "independent",
+      "name": "Meeting Scheduler Agent",
+      "model": "gpt-4.1",
+      "provider": "openai",
+      "tools": ["googlecalendar"]
+    }
+  }
+}

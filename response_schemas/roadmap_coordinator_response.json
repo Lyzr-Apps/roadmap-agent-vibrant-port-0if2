@@ -1,0 +1,98 @@
+{
+  "agent_name": "Roadmap Coordinator",
+  "agent_id": "699e67f2db6da1211a8efa54",
+  "description": "Coordinates sub-agents to fetch cross-platform data from GitHub and HubSpot, then aggregates results into a unified roadmap report for ProductSync.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "report_title": "string",
+    "generated_at": "string",
+    "github_data": {
+      "issues_count": "number",
+      "prs_count": "number",
+      "milestones_count": "number",
+      "summary": "string"
+    },
+    "hubspot_data": {
+      "deals_count": "number",
+      "tickets_count": "number",
+      "feedback_count": "number",
+      "summary": "string"
+    },
+    "feature_progress": [
+      {
+        "feature": "string",
+        "status": "string",
+        "progress_pct": "number",
+        "owner": "string",
+        "notes": "string"
+      }
+    ],
+    "pipeline_changes": [
+      {
+        "item": "string",
+        "from_stage": "string",
+        "to_stage": "string",
+        "impact": "string"
+      }
+    ],
+    "blockers": [
+      {
+        "title": "string",
+        "severity": "string",
+        "description": "string",
+        "assigned_to": "string"
+      }
+    ],
+    "highlights": [
+      "string"
+    ],
+    "executive_summary": "string"
+  },
+  "example_response": {
+    "report_title": "sample string",
+    "generated_at": "sample string",
+    "github_data": {
+      "issues_count": 0,
+      "prs_count": 0,
+      "milestones_count": 0,
+      "summary": "sample string"
+    },
+    "hubspot_data": {
+      "deals_count": 0,
+      "tickets_count": 0,
+      "feedback_count": 0,
+      "summary": "sample string"
+    },
+    "feature_progress": [
+      {
+        "feature": "sample string",
+        "status": "sample string",
+        "progress_pct": 0,
+        "owner": "sample string",
+        "notes": "sample string"
+      }
+    ],
+    "pipeline_changes": [
+      {
+        "item": "sample string",
+        "from_stage": "sample string",
+        "to_stage": "sample string",
+        "impact": "sample string"
+      }
+    ],
+    "blockers": [
+      {
+        "title": "sample string",
+        "severity": "sample string",
+        "description": "sample string",
+        "assigned_to": "sample string"
+      }
+    ],
+    "highlights": [
+      "sample string"
+    ],
+    "executive_summary": "sample string"
+  }
+}

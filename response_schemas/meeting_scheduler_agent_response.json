@@ -1,0 +1,34 @@
+{
+  "agent_name": "Meeting Scheduler Agent",
+  "agent_id": "699e680bafdc74dd12d77cbd",
+  "description": "Creates review meeting events in Google Calendar with specified attendees, agenda, and time slots for ProductSync roadmap reviews.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "meeting_created": "boolean",
+    "event_title": "string",
+    "event_date": "string",
+    "event_time": "string",
+    "duration_minutes": "number",
+    "attendees": [
+      "string"
+    ],
+    "agenda": "string",
+    "calendar_link": "string",
+    "status_message": "string"
+  },
+  "example_response": {
+    "meeting_created": false,
+    "event_title": "sample string",
+    "event_date": "sample string",
+    "event_time": "sample string",
+    "duration_minutes": 0,
+    "attendees": [
+      "sample string"
+    ],
+    "agenda": "sample string",
+    "calendar_link": "sample string",
+    "status_message": "sample string"
+  }
+}

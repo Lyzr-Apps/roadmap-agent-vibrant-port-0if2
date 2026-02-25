@@ -1,0 +1,38 @@
+{
+  "agent_name": "Report Writer Agent",
+  "agent_id": "699e67c3f0136637db341e4d",
+  "agent_type": "json",
+  "accessor": "json",
+  "has_module_outputs": false,
+  "response_schema": {
+    "report_title": "string",
+    "generated_at": "string",
+    "feature_progress": [
+      {
+        "feature": "string",
+        "status": "string",
+        "progress_pct": "number",
+        "owner": "string",
+        "notes": "string"
+      }
+    ],
+    "pipeline_changes": [
+      {
+        "item": "string",
+        "from_stage": "string",
+        "to_stage": "string",
+        "impact": "string"
+      }
+    ],
+    "blockers": [
+      {
+        "title": "string",
+        "severity": "string",
+        "description": "string",
+        "assigned_to": "string"
+      }
+    ],
+    "highlights": ["string"],
+    "executive_summary": "string"
+  }
+}

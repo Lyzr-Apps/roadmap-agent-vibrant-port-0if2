@@ -1,0 +1,15 @@
+{
+  "agent_name": "Email Update Agent",
+  "agent_id": "699e680a4fb440a07118c0c7",
+  "agent_type": "json",
+  "accessor": "json",
+  "has_module_outputs": false,
+  "response_schema": {
+    "email_sent": "boolean",
+    "recipients": ["string"],
+    "subject": "string",
+    "body_preview": "string",
+    "sent_at": "string",
+    "status_message": "string"
+  }
+}

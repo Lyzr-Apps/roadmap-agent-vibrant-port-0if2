@@ -1,0 +1,21 @@
+{
+  "nodes": [
+    {"id": "input_node", "type": "Input", "label": "User Query", "nodeCategory": "input"},
+    {"id": "manager_agent", "type": "Agent", "label": "Roadmap Coordinator", "nodeCategory": "agent"},
+    {"id": "github_agent", "type": "Agent", "label": "GitHub Monitor Agent", "nodeCategory": "agent"},
+    {"id": "hubspot_agent", "type": "Agent", "label": "HubSpot Data Agent", "nodeCategory": "agent"},
+    {"id": "report_writer_agent", "type": "Agent", "label": "Report Writer Agent", "nodeCategory": "agent"},
+    {"id": "email_agent", "type": "Agent", "label": "Email Update Agent", "nodeCategory": "agent"},
+    {"id": "meeting_agent", "type": "Agent", "label": "Meeting Scheduler Agent", "nodeCategory": "agent"},
+    {"id": "output_node", "type": "Output", "label": "Output", "nodeCategory": "end"}
+  ],
+  "edges": [
+    {"source": "input_node", "target": "manager_agent"},
+    {"source": "manager_agent", "target": "github_agent"},
+    {"source": "manager_agent", "target": "hubspot_agent"},
+    {"source": "manager_agent", "target": "report_writer_agent"},
+    {"source": "manager_agent", "target": "email_agent"},
+    {"source": "email_agent", "target": "meeting_agent"},
+    {"source": "meeting_agent", "target": "output_node"}
+  ]
+}

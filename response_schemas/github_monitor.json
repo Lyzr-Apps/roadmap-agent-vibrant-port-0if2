@@ -1,0 +1,39 @@
+{
+  "agent_name": "GitHub Monitor Agent",
+  "agent_id": "699e67dd061ba2bc947ebb0e",
+  "agent_type": "json",
+  "accessor": "json",
+  "has_module_outputs": false,
+  "response_schema": {
+    "issues": [
+      {
+        "title": "string",
+        "status": "string",
+        "number": "number",
+        "labels": ["string"],
+        "created_at": "string",
+        "updated_at": "string"
+      }
+    ],
+    "pull_requests": [
+      {
+        "title": "string",
+        "status": "string",
+        "number": "number",
+        "author": "string",
+        "created_at": "string",
+        "merged_at": "string"
+      }
+    ],
+    "milestones": [
+      {
+        "title": "string",
+        "progress": "number",
+        "due_date": "string",
+        "open_issues": "number",
+        "closed_issues": "number"
+      }
+    ],
+    "summary": "string"
+  }
+}

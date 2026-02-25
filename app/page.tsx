@@ -19,7 +19,7 @@ import {
   FiAlertTriangle, FiCheckCircle, FiGithub, FiTrendingUp,
   FiArrowRight, FiArrowLeft, FiSearch, FiMenu, FiX, FiActivity,
   FiMail, FiRefreshCw, FiEye, FiTrash2, FiChevronRight, FiStar,
-  FiLoader, FiDatabase, FiBarChart2, FiZap, FiInfo
+  FiLoader, FiDatabase, FiBarChart2, FiZap, FiInfo, FiPlus, FiEdit2
 } from 'react-icons/fi'
 
 // ----- Constants -----
@@ -121,6 +121,21 @@ interface MeetingRecord {
   eventTime: string
 }
 
+interface EmailAccount {
+  id: string
+  email: string
+  label: string
+  isDefault: boolean
+}
+
+interface CalendarSource {
+  id: string
+  calendarId: string
+  label: string
+  color: string
+  isEnabled: boolean
+}
+
 interface AppSettings {
   githubRepos: string
   hubspotPipelineId: string
@@ -129,6 +144,8 @@ interface AppSettings {
   defaultCalendar: string
   defaultMeetingDuration: string
   bufferTime: string
+  emailAccounts: EmailAccount[]
+  calendarSources: CalendarSource[]
 }
 
 // ----- LocalStorage helpers -----
@@ -254,6 +271,12 @@ const DEFAULT_SETTINGS: AppSettings = {
   defaultCalendar: 'Product Team',
   defaultMeetingDuration: '60',
   bufferTime: '15',
+  emailAccounts: [
+    { id: 'ea-1', email: 'pm@acme.com', label: 'Primary Work', isDefault: true },
+  ],
+  calendarSources: [
+    { id: 'cs-1', calendarId: 'primary', label: 'Product Team', color: '#059669', isEnabled: true },
+  ],
 }
 
 // ----- Markdown renderer -----
@@ -644,8 +667,8 @@ function ReportReviewView({
   sendingEmail, schedulingMeeting, emailFeedback, meetingFeedback,
   activeAgentId, settings, clearEmailFeedback, clearMeetingFeedback
 }: {
-  report: StoredReport; onBack: () => void; onSendEmail: (recipients: string, subject: string, body: string) => void;
-  onScheduleMeeting: (attendees: string, title: string, date: string, time: string, duration: string, agenda: string) => void;
+  report: StoredReport; onBack: () => void; onSendEmail: (recipients: string, subject: string, body: string, senderAccount?: string) => void;
+  onScheduleMeeting: (attendees: string, title: string, date: string, time: string, duration: string, agenda: string, calendarSource?: string) => void;
   sendingEmail: boolean; schedulingMeeting: boolean;
   emailFeedback: { type: 'success' | 'error'; message: string } | null;
   meetingFeedback: { type: 'success' | 'error'; message: string } | null;
@@ -657,11 +680,15 @@ function ReportReviewView({
   const pipelineChanges = Array.isArray(data?.pipeline_changes) ? data.pipeline_changes : []
   const blockers = Array.isArray(data?.blockers) ? data.blockers : []
   const highlights = Array.isArray(data?.highlights) ? data.highlights : []
+  const emailAccounts = Array.isArray(settings?.emailAccounts) ? settings.emailAccounts : []
+  const calendarSources = Array.isArray(settings?.calendarSources) ? settings.calendarSources.filter(c => c.isEnabled) : []
+  const defaultEmailAccount = emailAccounts.find(a => a.isDefault)
 
   const [emailForm, setEmailForm] = useState({
     recipients: settings?.defaultRecipients ?? '',
     subject: `Roadmap Update: ${data?.report_title ?? 'Report'}`,
     body: `${data?.executive_summary ?? ''}\n\nKey Highlights:\n${highlights.map((h) => `- ${h}`).join('\n')}\n\n${settings?.emailSignature ?? ''}`,
+    senderAccount: defaultEmailAccount?.email ?? '',
   })
   const [meetingForm, setMeetingForm] = useState({
     attendees: settings?.defaultRecipients ?? '',
@@ -670,6 +697,7 @@ function ReportReviewView({
     time: '10:00',
     duration: settings?.defaultMeetingDuration ?? '60',
     agenda: `Agenda:\n1. Review ${data?.report_title ?? 'report'}\n2. Discuss feature progress\n3. Address blockers\n4. Next steps`,
+    calendarSource: calendarSources.length > 0 ? calendarSources[0].label : (settings?.defaultCalendar ?? ''),
   })
 
   const formatDate = (d: string) => {
@@ -907,6 +935,33 @@ function ReportReviewView({
             {emailFeedback && (
               <InlineMessage type={emailFeedback.type} message={emailFeedback.message} onDismiss={clearEmailFeedback} />
             )}
+            {emailAccounts.length > 1 && (
+              <div>
+                <Label className="text-xs font-medium text-[hsl(160,25%,40%)]">Send From</Label>
+                <Select value={emailForm.senderAccount} onValueChange={(val) => setEmailForm(prev => ({ ...prev, senderAccount: val }))}>
+                  <SelectTrigger className="mt-1 rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/60 text-sm">
+                    <SelectValue placeholder="Select email account" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {emailAccounts.map(a => (
+                      <SelectItem key={a.id} value={a.email}>
+                        <div className="flex items-center gap-2">
+                          <FiMail className="w-3 h-3 text-[hsl(160,85%,35%)]" />
+                          <span>{a.email}</span>
+                          {a.isDefault && <Badge variant="outline" className="text-[9px] py-0 px-1 bg-[hsl(160,85%,35%)]/10 text-[hsl(160,85%,35%)] border-[hsl(160,85%,35%)]/30">Default</Badge>}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {emailAccounts.length === 1 && (
+              <div className="flex items-center gap-2 p-2 rounded-[0.7rem] bg-[hsl(160,30%,93%)]/50 border border-[hsl(160,28%,88%)]">
+                <FiMail className="w-3.5 h-3.5 text-[hsl(160,85%,35%)]" />
+                <span className="text-xs text-[hsl(160,35%,8%)]">Sending from: <span className="font-medium">{emailAccounts[0].email}</span></span>
+              </div>
+            )}
             <div>
               <Label className="text-xs font-medium text-[hsl(160,25%,40%)]">Recipient Emails *</Label>
               <Input
@@ -937,7 +992,7 @@ function ReportReviewView({
               />
             </div>
             <Button
-              onClick={() => onSendEmail(emailForm.recipients, emailForm.subject, emailForm.body)}
+              onClick={() => onSendEmail(emailForm.recipients, emailForm.subject, emailForm.body, emailForm.senderAccount)}
               disabled={sendingEmail || !emailForm.recipients.trim() || !emailForm.subject.trim() || !emailForm.body.trim()}
               className="w-full bg-[hsl(160,85%,35%)] hover:bg-[hsl(160,85%,30%)] text-white rounded-[0.875rem]"
             >
@@ -958,6 +1013,32 @@ function ReportReviewView({
           <CardContent className="pt-0 space-y-3">
             {meetingFeedback && (
               <InlineMessage type={meetingFeedback.type} message={meetingFeedback.message} onDismiss={clearMeetingFeedback} />
+            )}
+            {calendarSources.length > 1 && (
+              <div>
+                <Label className="text-xs font-medium text-[hsl(160,25%,40%)]">Calendar</Label>
+                <Select value={meetingForm.calendarSource} onValueChange={(val) => setMeetingForm(prev => ({ ...prev, calendarSource: val }))}>
+                  <SelectTrigger className="mt-1 rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/60 text-sm">
+                    <SelectValue placeholder="Select calendar" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {calendarSources.map(c => (
+                      <SelectItem key={c.id} value={c.label}>
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: c.color }} />
+                          <span>{c.label}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {calendarSources.length === 1 && (
+              <div className="flex items-center gap-2 p-2 rounded-[0.7rem] bg-[hsl(160,30%,93%)]/50 border border-[hsl(160,28%,88%)]">
+                <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: calendarSources[0].color }} />
+                <span className="text-xs text-[hsl(160,35%,8%)]">Calendar: <span className="font-medium">{calendarSources[0].label}</span></span>
+              </div>
             )}
             <div>
               <Label className="text-xs font-medium text-[hsl(160,25%,40%)]">Attendee Emails *</Label>
@@ -1022,7 +1103,7 @@ function ReportReviewView({
               />
             </div>
             <Button
-              onClick={() => onScheduleMeeting(meetingForm.attendees, meetingForm.title, meetingForm.date, meetingForm.time, meetingForm.duration, meetingForm.agenda)}
+              onClick={() => onScheduleMeeting(meetingForm.attendees, meetingForm.title, meetingForm.date, meetingForm.time, meetingForm.duration, meetingForm.agenda, meetingForm.calendarSource)}
               disabled={schedulingMeeting || !meetingForm.attendees.trim() || !meetingForm.title.trim() || !meetingForm.date}
               className="w-full bg-[hsl(160,85%,35%)] hover:bg-[hsl(160,85%,30%)] text-white rounded-[0.875rem]"
             >
@@ -1123,9 +1204,23 @@ function ReportHistoryView({
 }
 
 // ----- Settings View -----
+const CALENDAR_COLORS = ['#059669', '#2563eb', '#7c3aed', '#dc2626', '#d97706', '#0891b2', '#be185d', '#4f46e5']
+
 function SettingsView({ settings, onSave }: { settings: AppSettings; onSave: (s: AppSettings) => void }) {
-  const [form, setForm] = useState<AppSettings>(settings)
+  const [form, setForm] = useState<AppSettings>({
+    ...settings,
+    emailAccounts: Array.isArray(settings.emailAccounts) ? settings.emailAccounts : [],
+    calendarSources: Array.isArray(settings.calendarSources) ? settings.calendarSources : [],
+  })
   const [saved, setSaved] = useState(false)
+  const [newEmailForm, setNewEmailForm] = useState({ email: '', label: '' })
+  const [showNewEmail, setShowNewEmail] = useState(false)
+  const [editingEmailId, setEditingEmailId] = useState<string | null>(null)
+  const [editEmailForm, setEditEmailForm] = useState({ email: '', label: '' })
+  const [newCalForm, setNewCalForm] = useState({ calendarId: '', label: '', color: '#059669' })
+  const [showNewCal, setShowNewCal] = useState(false)
+  const [editingCalId, setEditingCalId] = useState<string | null>(null)
+  const [editCalForm, setEditCalForm] = useState({ calendarId: '', label: '', color: '#059669' })
 
   const handleSave = () => {
     onSave(form)
@@ -1133,14 +1228,385 @@ function SettingsView({ settings, onSave }: { settings: AppSettings; onSave: (s:
     setTimeout(() => setSaved(false), 3000)
   }
 
+  // Email Account Handlers
+  const addEmailAccount = () => {
+    if (!newEmailForm.email.trim()) return
+    const newAccount: EmailAccount = {
+      id: `ea-${generateId()}`,
+      email: newEmailForm.email.trim(),
+      label: newEmailForm.label.trim() || newEmailForm.email.trim(),
+      isDefault: (Array.isArray(form.emailAccounts) ? form.emailAccounts : []).length === 0,
+    }
+    setForm(prev => ({ ...prev, emailAccounts: [...(Array.isArray(prev.emailAccounts) ? prev.emailAccounts : []), newAccount] }))
+    setNewEmailForm({ email: '', label: '' })
+    setShowNewEmail(false)
+  }
+
+  const removeEmailAccount = (id: string) => {
+    setForm(prev => {
+      const accounts = (Array.isArray(prev.emailAccounts) ? prev.emailAccounts : []).filter(a => a.id !== id)
+      if (accounts.length > 0 && !accounts.some(a => a.isDefault)) {
+        accounts[0].isDefault = true
+      }
+      return { ...prev, emailAccounts: accounts }
+    })
+  }
+
+  const setDefaultEmail = (id: string) => {
+    setForm(prev => ({
+      ...prev,
+      emailAccounts: (Array.isArray(prev.emailAccounts) ? prev.emailAccounts : []).map(a => ({
+        ...a,
+        isDefault: a.id === id,
+      })),
+    }))
+  }
+
+  const startEditEmail = (account: EmailAccount) => {
+    setEditingEmailId(account.id)
+    setEditEmailForm({ email: account.email, label: account.label })
+  }
+
+  const saveEditEmail = () => {
+    if (!editEmailForm.email.trim() || !editingEmailId) return
+    setForm(prev => ({
+      ...prev,
+      emailAccounts: (Array.isArray(prev.emailAccounts) ? prev.emailAccounts : []).map(a =>
+        a.id === editingEmailId ? { ...a, email: editEmailForm.email.trim(), label: editEmailForm.label.trim() || editEmailForm.email.trim() } : a
+      ),
+    }))
+    setEditingEmailId(null)
+    setEditEmailForm({ email: '', label: '' })
+  }
+
+  // Calendar Source Handlers
+  const addCalendarSource = () => {
+    if (!newCalForm.calendarId.trim()) return
+    const newCal: CalendarSource = {
+      id: `cs-${generateId()}`,
+      calendarId: newCalForm.calendarId.trim(),
+      label: newCalForm.label.trim() || newCalForm.calendarId.trim(),
+      color: newCalForm.color,
+      isEnabled: true,
+    }
+    setForm(prev => ({ ...prev, calendarSources: [...(Array.isArray(prev.calendarSources) ? prev.calendarSources : []), newCal] }))
+    setNewCalForm({ calendarId: '', label: '', color: '#059669' })
+    setShowNewCal(false)
+  }
+
+  const removeCalendarSource = (id: string) => {
+    setForm(prev => ({
+      ...prev,
+      calendarSources: (Array.isArray(prev.calendarSources) ? prev.calendarSources : []).filter(c => c.id !== id),
+    }))
+  }
+
+  const toggleCalendarSource = (id: string) => {
+    setForm(prev => ({
+      ...prev,
+      calendarSources: (Array.isArray(prev.calendarSources) ? prev.calendarSources : []).map(c =>
+        c.id === id ? { ...c, isEnabled: !c.isEnabled } : c
+      ),
+    }))
+  }
+
+  const startEditCal = (cal: CalendarSource) => {
+    setEditingCalId(cal.id)
+    setEditCalForm({ calendarId: cal.calendarId, label: cal.label, color: cal.color })
+  }
+
+  const saveEditCal = () => {
+    if (!editCalForm.calendarId.trim() || !editingCalId) return
+    setForm(prev => ({
+      ...prev,
+      calendarSources: (Array.isArray(prev.calendarSources) ? prev.calendarSources : []).map(c =>
+        c.id === editingCalId ? { ...c, calendarId: editCalForm.calendarId.trim(), label: editCalForm.label.trim() || editCalForm.calendarId.trim(), color: editCalForm.color } : c
+      ),
+    }))
+    setEditingCalId(null)
+    setEditCalForm({ calendarId: '', label: '', color: '#059669' })
+  }
+
+  const emailAccounts = Array.isArray(form.emailAccounts) ? form.emailAccounts : []
+  const calendarSources = Array.isArray(form.calendarSources) ? form.calendarSources : []
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-[hsl(160,35%,8%)]">Settings</h1>
-        <p className="text-sm text-[hsl(160,25%,40%)] mt-1">Configure data sources, defaults, and preferences</p>
+        <p className="text-sm text-[hsl(160,25%,40%)] mt-1">Configure data sources, accounts, and preferences</p>
       </div>
 
       {saved && <InlineMessage type="success" message="Settings saved successfully" onDismiss={() => setSaved(false)} />}
+
+      {/* Email Accounts - Full Width */}
+      <Card className="bg-white/75 backdrop-blur-[16px] border border-white/[0.18] rounded-[0.875rem]">
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base font-semibold flex items-center gap-2 text-[hsl(160,35%,8%)]">
+              <FiMail className="w-4 h-4 text-[hsl(160,85%,35%)]" />
+              Email Accounts
+              <Badge variant="outline" className="ml-1 text-xs bg-[hsl(160,30%,93%)] border-[hsl(160,28%,88%)]">{emailAccounts.length}</Badge>
+            </CardTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowNewEmail(true)}
+              className="rounded-[0.7rem] border-[hsl(160,28%,88%)] text-[hsl(160,85%,35%)] hover:bg-[hsl(160,30%,93%)] text-xs"
+            >
+              <FiPlus className="w-3.5 h-3.5 mr-1" /> Add Account
+            </Button>
+          </div>
+          <CardDescription className="text-xs text-[hsl(160,25%,40%)]">
+            Manage email accounts used for sending stakeholder updates via Gmail
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-0 space-y-3">
+          {emailAccounts.length === 0 && !showNewEmail && (
+            <div className="text-center py-6 border border-dashed border-[hsl(160,28%,88%)] rounded-[0.7rem]">
+              <FiMail className="w-8 h-8 mx-auto text-[hsl(160,25%,90%)] mb-2" />
+              <p className="text-sm text-[hsl(160,25%,40%)]">No email accounts configured</p>
+              <p className="text-xs text-[hsl(160,25%,40%)] mt-1">Add an email account to send stakeholder updates</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowNewEmail(true)}
+                className="mt-3 rounded-[0.7rem] border-[hsl(160,28%,88%)] text-[hsl(160,85%,35%)]"
+              >
+                <FiPlus className="w-3.5 h-3.5 mr-1" /> Add First Account
+              </Button>
+            </div>
+          )}
+
+          {emailAccounts.map((account) => (
+            <div key={account.id} className={cn(
+              'flex items-center gap-3 p-3 rounded-[0.7rem] border transition-colors',
+              account.isDefault ? 'bg-[hsl(160,85%,35%)]/5 border-[hsl(160,85%,35%)]/20' : 'bg-white/40 border-[hsl(160,28%,88%)]'
+            )}>
+              {editingEmailId === account.id ? (
+                <div className="flex-1 flex flex-col sm:flex-row gap-2">
+                  <Input
+                    placeholder="email@example.com"
+                    value={editEmailForm.email}
+                    onChange={(e) => setEditEmailForm(prev => ({ ...prev, email: e.target.value }))}
+                    className="rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/60 text-sm flex-1"
+                  />
+                  <Input
+                    placeholder="Label (e.g. Work)"
+                    value={editEmailForm.label}
+                    onChange={(e) => setEditEmailForm(prev => ({ ...prev, label: e.target.value }))}
+                    className="rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/60 text-sm w-full sm:w-40"
+                  />
+                  <div className="flex gap-1.5">
+                    <Button size="sm" onClick={saveEditEmail} className="bg-[hsl(160,85%,35%)] text-white rounded-[0.7rem] text-xs px-3">Save</Button>
+                    <Button size="sm" variant="outline" onClick={() => setEditingEmailId(null)} className="rounded-[0.7rem] text-xs px-3 border-[hsl(160,28%,88%)]">Cancel</Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="w-9 h-9 rounded-full bg-[hsl(160,85%,35%)]/10 flex items-center justify-center text-[hsl(160,85%,35%)] flex-shrink-0">
+                    <FiMail className="w-4 h-4" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium text-[hsl(160,35%,8%)] truncate">{account.email}</p>
+                      {account.isDefault && (
+                        <Badge variant="outline" className="text-[10px] bg-[hsl(160,85%,35%)]/10 text-[hsl(160,85%,35%)] border-[hsl(160,85%,35%)]/30">Default</Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-[hsl(160,25%,40%)] truncate">{account.label}</p>
+                  </div>
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    {!account.isDefault && (
+                      <Button variant="ghost" size="sm" onClick={() => setDefaultEmail(account.id)} className="text-[hsl(160,25%,40%)] hover:text-[hsl(160,85%,35%)] hover:bg-[hsl(160,30%,93%)] text-xs px-2 h-8">
+                        Set Default
+                      </Button>
+                    )}
+                    <button onClick={() => startEditEmail(account)} className="p-1.5 rounded-lg hover:bg-[hsl(160,30%,93%)] text-[hsl(160,25%,40%)] hover:text-[hsl(160,85%,35%)] transition-colors">
+                      <FiEdit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => removeEmailAccount(account.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-[hsl(160,25%,40%)] hover:text-[hsl(0,84%,60%)] transition-colors">
+                      <FiTrash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+
+          {showNewEmail && (
+            <div className="p-3 rounded-[0.7rem] border border-dashed border-[hsl(160,85%,35%)]/40 bg-[hsl(160,85%,35%)]/5 space-y-2">
+              <p className="text-xs font-medium text-[hsl(160,35%,8%)]">Add New Email Account</p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Input
+                  placeholder="email@example.com"
+                  value={newEmailForm.email}
+                  onChange={(e) => setNewEmailForm(prev => ({ ...prev, email: e.target.value }))}
+                  className="rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/80 text-sm flex-1"
+                  autoFocus
+                />
+                <Input
+                  placeholder="Label (e.g. Work, Personal)"
+                  value={newEmailForm.label}
+                  onChange={(e) => setNewEmailForm(prev => ({ ...prev, label: e.target.value }))}
+                  className="rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/80 text-sm w-full sm:w-48"
+                />
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button size="sm" variant="outline" onClick={() => { setShowNewEmail(false); setNewEmailForm({ email: '', label: '' }) }} className="rounded-[0.7rem] text-xs border-[hsl(160,28%,88%)]">
+                  Cancel
+                </Button>
+                <Button size="sm" onClick={addEmailAccount} disabled={!newEmailForm.email.trim()} className="bg-[hsl(160,85%,35%)] hover:bg-[hsl(160,85%,30%)] text-white rounded-[0.7rem] text-xs">
+                  <FiPlus className="w-3 h-3 mr-1" /> Add
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Google Calendar Sources - Full Width */}
+      <Card className="bg-white/75 backdrop-blur-[16px] border border-white/[0.18] rounded-[0.875rem]">
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base font-semibold flex items-center gap-2 text-[hsl(160,35%,8%)]">
+              <FiCalendar className="w-4 h-4 text-[hsl(160,85%,35%)]" />
+              Google Calendar Sources
+              <Badge variant="outline" className="ml-1 text-xs bg-[hsl(160,30%,93%)] border-[hsl(160,28%,88%)]">
+                {calendarSources.filter(c => c.isEnabled).length} active
+              </Badge>
+            </CardTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowNewCal(true)}
+              className="rounded-[0.7rem] border-[hsl(160,28%,88%)] text-[hsl(160,85%,35%)] hover:bg-[hsl(160,30%,93%)] text-xs"
+            >
+              <FiPlus className="w-3.5 h-3.5 mr-1" /> Add Calendar
+            </Button>
+          </div>
+          <CardDescription className="text-xs text-[hsl(160,25%,40%)]">
+            Configure Google Calendar sources for scheduling review meetings and checking availability
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-0 space-y-3">
+          {calendarSources.length === 0 && !showNewCal && (
+            <div className="text-center py-6 border border-dashed border-[hsl(160,28%,88%)] rounded-[0.7rem]">
+              <FiCalendar className="w-8 h-8 mx-auto text-[hsl(160,25%,90%)] mb-2" />
+              <p className="text-sm text-[hsl(160,25%,40%)]">No calendars configured</p>
+              <p className="text-xs text-[hsl(160,25%,40%)] mt-1">Add a Google Calendar to schedule meetings and check availability</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowNewCal(true)}
+                className="mt-3 rounded-[0.7rem] border-[hsl(160,28%,88%)] text-[hsl(160,85%,35%)]"
+              >
+                <FiPlus className="w-3.5 h-3.5 mr-1" /> Add First Calendar
+              </Button>
+            </div>
+          )}
+
+          {calendarSources.map((cal) => (
+            <div key={cal.id} className={cn(
+              'flex items-center gap-3 p-3 rounded-[0.7rem] border transition-colors',
+              cal.isEnabled ? 'bg-white/40 border-[hsl(160,28%,88%)]' : 'bg-[hsl(160,25%,90%)]/30 border-[hsl(160,28%,88%)]/50 opacity-60'
+            )}>
+              {editingCalId === cal.id ? (
+                <div className="flex-1 space-y-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <Input
+                      placeholder="Calendar ID (e.g. primary or email)"
+                      value={editCalForm.calendarId}
+                      onChange={(e) => setEditCalForm(prev => ({ ...prev, calendarId: e.target.value }))}
+                      className="rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/60 text-sm flex-1"
+                    />
+                    <Input
+                      placeholder="Label"
+                      value={editCalForm.label}
+                      onChange={(e) => setEditCalForm(prev => ({ ...prev, label: e.target.value }))}
+                      className="rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/60 text-sm w-full sm:w-40"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs text-[hsl(160,25%,40%)]">Color:</span>
+                      {CALENDAR_COLORS.map(c => (
+                        <button key={c} onClick={() => setEditCalForm(prev => ({ ...prev, color: c }))} className={cn('w-5 h-5 rounded-full border-2 transition-all', editCalForm.color === c ? 'border-[hsl(160,35%,8%)] scale-110' : 'border-transparent')} style={{ backgroundColor: c }} />
+                      ))}
+                    </div>
+                    <div className="flex gap-1.5">
+                      <Button size="sm" onClick={saveEditCal} className="bg-[hsl(160,85%,35%)] text-white rounded-[0.7rem] text-xs px-3">Save</Button>
+                      <Button size="sm" variant="outline" onClick={() => setEditingCalId(null)} className="rounded-[0.7rem] text-xs px-3 border-[hsl(160,28%,88%)]">Cancel</Button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: `${cal.color}15` }}>
+                    <FiCalendar className="w-4 h-4" style={{ color: cal.color }} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: cal.color }} />
+                      <p className="text-sm font-medium text-[hsl(160,35%,8%)] truncate">{cal.label}</p>
+                    </div>
+                    <p className="text-xs text-[hsl(160,25%,40%)] truncate ml-[18px]">{cal.calendarId}</p>
+                  </div>
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    <Switch
+                      checked={cal.isEnabled}
+                      onCheckedChange={() => toggleCalendarSource(cal.id)}
+                    />
+                    <button onClick={() => startEditCal(cal)} className="p-1.5 rounded-lg hover:bg-[hsl(160,30%,93%)] text-[hsl(160,25%,40%)] hover:text-[hsl(160,85%,35%)] transition-colors">
+                      <FiEdit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => removeCalendarSource(cal.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-[hsl(160,25%,40%)] hover:text-[hsl(0,84%,60%)] transition-colors">
+                      <FiTrash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+
+          {showNewCal && (
+            <div className="p-3 rounded-[0.7rem] border border-dashed border-[hsl(160,85%,35%)]/40 bg-[hsl(160,85%,35%)]/5 space-y-2">
+              <p className="text-xs font-medium text-[hsl(160,35%,8%)]">Add New Calendar Source</p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Input
+                  placeholder="Calendar ID (e.g. primary, team@company.com)"
+                  value={newCalForm.calendarId}
+                  onChange={(e) => setNewCalForm(prev => ({ ...prev, calendarId: e.target.value }))}
+                  className="rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/80 text-sm flex-1"
+                  autoFocus
+                />
+                <Input
+                  placeholder="Label (e.g. Product Team)"
+                  value={newCalForm.label}
+                  onChange={(e) => setNewCalForm(prev => ({ ...prev, label: e.target.value }))}
+                  className="rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/80 text-sm w-full sm:w-48"
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs text-[hsl(160,25%,40%)]">Color:</span>
+                  {CALENDAR_COLORS.map(c => (
+                    <button key={c} onClick={() => setNewCalForm(prev => ({ ...prev, color: c }))} className={cn('w-5 h-5 rounded-full border-2 transition-all', newCalForm.color === c ? 'border-[hsl(160,35%,8%)] scale-110' : 'border-transparent')} style={{ backgroundColor: c }} />
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => { setShowNewCal(false); setNewCalForm({ calendarId: '', label: '', color: '#059669' }) }} className="rounded-[0.7rem] text-xs border-[hsl(160,28%,88%)]">
+                    Cancel
+                  </Button>
+                  <Button size="sm" onClick={addCalendarSource} disabled={!newCalForm.calendarId.trim()} className="bg-[hsl(160,85%,35%)] hover:bg-[hsl(160,85%,30%)] text-white rounded-[0.7rem] text-xs">
+                    <FiPlus className="w-3 h-3 mr-1" /> Add
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* GitHub */}
@@ -1228,13 +1694,31 @@ function SettingsView({ settings, onSave }: { settings: AppSettings; onSave: (s:
           </CardHeader>
           <CardContent className="pt-0 space-y-3">
             <div>
-              <Label className="text-xs font-medium text-[hsl(160,25%,40%)]">Default Calendar Name</Label>
-              <Input
-                placeholder="Product Team"
-                value={form.defaultCalendar}
-                onChange={(e) => setForm(prev => ({ ...prev, defaultCalendar: e.target.value }))}
-                className="mt-1 rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/60 text-sm"
-              />
+              <Label className="text-xs font-medium text-[hsl(160,25%,40%)]">Default Calendar</Label>
+              {calendarSources.length > 0 ? (
+                <Select value={form.defaultCalendar} onValueChange={(val) => setForm(prev => ({ ...prev, defaultCalendar: val }))}>
+                  <SelectTrigger className="mt-1 rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/60 text-sm">
+                    <SelectValue placeholder="Select calendar" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {calendarSources.filter(c => c.isEnabled).map(c => (
+                      <SelectItem key={c.id} value={c.label}>
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: c.color }} />
+                          {c.label}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input
+                  placeholder="Product Team"
+                  value={form.defaultCalendar}
+                  onChange={(e) => setForm(prev => ({ ...prev, defaultCalendar: e.target.value }))}
+                  className="mt-1 rounded-[0.7rem] border-[hsl(160,28%,88%)] bg-white/60 text-sm"
+                />
+              )}
             </div>
             <div>
               <Label className="text-xs font-medium text-[hsl(160,25%,40%)]">Default Meeting Duration</Label>
@@ -1402,12 +1886,13 @@ export default function Page() {
   }, [settings])
 
   // ----- Send Email -----
-  const handleSendEmail = useCallback(async (recipients: string, subject: string, body: string) => {
+  const handleSendEmail = useCallback(async (recipients: string, subject: string, body: string, senderAccount?: string) => {
     setSendingEmail(true)
     setEmailFeedback(null)
     setActiveAgentId(EMAIL_AGENT_ID)
 
-    const message = `Send an email to ${recipients} with subject: ${subject}. Email body: ${body}`
+    const senderPart = senderAccount ? ` Send from the email account: ${senderAccount}.` : ''
+    const message = `Send an email to ${recipients} with subject: ${subject}.${senderPart} Email body: ${body}`
 
     try {
       const result = await callAIAgent(message, EMAIL_AGENT_ID)
@@ -1444,12 +1929,13 @@ export default function Page() {
   }, [activeReport])
 
   // ----- Schedule Meeting -----
-  const handleScheduleMeeting = useCallback(async (attendees: string, title: string, date: string, time: string, duration: string, agenda: string) => {
+  const handleScheduleMeeting = useCallback(async (attendees: string, title: string, date: string, time: string, duration: string, agenda: string, calendarSource?: string) => {
     setSchedulingMeeting(true)
     setMeetingFeedback(null)
     setActiveAgentId(MEETING_AGENT_ID)
 
-    const message = `Schedule a meeting titled '${title}' with attendees ${attendees} on ${date} at ${time} for ${duration} minutes. Agenda: ${agenda}`
+    const calPart = calendarSource ? ` Use the calendar: ${calendarSource}.` : ''
+    const message = `Schedule a meeting titled '${title}' with attendees ${attendees} on ${date} at ${time} for ${duration} minutes.${calPart} Agenda: ${agenda}`
 
     try {
       const result = await callAIAgent(message, MEETING_AGENT_ID)
